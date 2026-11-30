@@ -8,6 +8,33 @@ WebSocket protocol and shows up there as a **Snapmaker U1** with all
 four heads, their loaded materials and colours, and its real firmware
 version (Prusa XL emulation remains available in the onboarding page).
 
+## Two ways onto a self-hosted server
+
+| | `backend = pcl` | `backend = u1` |
+|---|---|---|
+| how | konnect speaks the xBuddy dialect, as a Prusa printer does | konnect pairs with the server's Snapmaker U1 driver and relays Moonraker to it (`konnect/tunnel.py`) |
+| server needs | nothing extra | a build with [pcl-u1-driver](https://github.com/hanzov69/pcl-u1-driver) and a connector of type `snapmaker-u1` |
+| the server shows | model `U1`, vendor Prusa, generic icon, no profile, no build volume | a Snapmaker U1: vendor, model row, factory serial, four heads, filament and colour, 270 mm build volume |
+| pairing | code, approved on Add a printer | code, approved on Add a printer |
+| start a print, upload, file list from the server | yes | yes (upload needs this konnect, 0.4.0, which posts the file to Moonraker for the driver: `konnect/relay.py`) |
+| file thumbnails, time left, chamber, fans, per-object cancel | no | yes |
+| pause, resume, stop, set temperatures | yes | yes |
+
+Choose `u1` with:
+
+```sh
+extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg konnect backend u1
+# only if the server's connector is not named "u1":
+extended-config.py add /home/lava/printer_data/config/extended/extended2.cfg konnect pcl_connector <name>
+/etc/init.d/S98konnect restart
+```
+
+Then open `http://<printer>/konnect/`, read the code, and approve it on the
+server's Add a printer page. The pairing is kept in
+`/home/lava/printer_data/config/.konnect-u1.json` (mode 600). A printer that
+was registered through `pcl` is a different device to the server: remove the
+old one there after switching.
+
 ## What the mod installs
 
 Following the firmware's app conventions (OctoEverywhere is the

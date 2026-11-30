@@ -145,6 +145,39 @@
     };
   };
 
+  // A prusa_printer_settings.ini names the same host, port and TLS the
+  // fields above ask for. The service reads it; the fields are filled
+  // and stay editable, and nothing is registered until Get code.
+  const loadSettingsFile = async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    const note = $("#server-file-note");
+    if (!file) return;
+    try {
+      const res = await fetch(api_url("/connection/settings-file"), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: await file.text(),
+      });
+      const found = await res.json();
+      if (!res.ok) throw new Error(found.error || "Could not read that file");
+      $("#server-custom").checked = true;
+      toggleCustomFields();
+      $("#server-host").value = found.hostname;
+      $("#server-port").value = found.port;
+      $("#server-tls").checked = !!found.tls;
+      note.textContent = `Loaded ${found.hostname}:${found.port} from ${file.name}.`
+        + (found.custom_cert
+          ? " The file asks for a custom certificate, which konnect does not load: the server's certificate has to be one this machine already trusts."
+          : "");
+      note.style.color = "";
+    } catch (e) {
+      note.textContent = e.message;
+      note.style.color = "var(--danger, #c0392b)";
+    }
+    note.hidden = false;
+    ev.target.value = "";
+  };
+
   const toggleCustomFields = () => {
     $("#custom-server-fields").hidden = !$("#server-custom").checked;
   };
@@ -338,6 +371,7 @@
   $("#register-cancel").addEventListener("click", cancelRegister);
   $("#server-cloud").addEventListener("change", toggleCustomFields);
   $("#server-custom").addEventListener("change", toggleCustomFields);
+  $("#server-file").addEventListener("change", loadSettingsFile);
   // Pre-select the custom server when the service is already pointed at
   // one (operator-pinned in konnect.cfg, or a previous registration).
   (async () => {

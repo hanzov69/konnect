@@ -360,6 +360,24 @@ def _register_api_routes(app: Flask, printer: KonnectPrinter) -> None:
             "backend": printer.backend,
         })
 
+    @app.route("/connection/settings-file", methods=["POST"])
+    def post_settings_file():  # noqa: ANN202
+        """Read the server out of a prusa_printer_settings.ini.
+
+        The page fills its custom-server fields with the answer; nothing
+        is registered here. The body is the file, as a form upload
+        ("file") or as plain text.
+        """
+        from .settings_file import MAX_BYTES, parse
+        upload = request.files.get("file")
+        raw = upload.read(MAX_BYTES + 1) if upload else request.get_data(
+            cache=False)[:MAX_BYTES + 1]
+        try:
+            found = parse(raw.decode("utf-8", errors="replace"))
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), HTTPStatus.BAD_REQUEST
+        return jsonify(found)
+
     @app.route("/connection", methods=["DELETE"])
     def delete_connection():  # noqa: ANN202
         printer.token = None

@@ -78,6 +78,12 @@
         <input id="server-host" type="text" placeholder="hostname or IP" style="width:14em">
         <input id="server-port" type="number" placeholder="port" value="8080" style="width:6em">
         <label><input id="server-tls" type="checkbox"> TLS</label>
+        <div style="margin-top:8px">
+          <label for="server-file" class="help">Or load the
+            <code>prusa_printer_settings.ini</code> from your server's Add a printer page:</label>
+          <input id="server-file" type="file" accept=".ini,text/plain" style="display:block;margin-top:4px">
+          <div id="server-file-note" class="help" hidden></div>
+        </div>
       </div>
     </fieldset>
     <p class="help" id="register-help">

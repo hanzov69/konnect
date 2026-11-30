@@ -49,7 +49,17 @@ class Config:
     #   "cloud" — connect.prusa3d.com via the SDK's HTTPS long-polling
     #   "pcl"   — a self-hosted Connect-compatible server via the
     #             xBuddy WebSocket protocol (see konnect/pcl.py)
+    #   "u1"    — a Snapmaker U1 as itself, on a self-hosted server that
+    #             carries the Snapmaker U1 driver. konnect pairs with the
+    #             driver and relays Moonraker to it (see konnect/tunnel.py).
+    #             None of the printer-type settings below apply.
     backend: str = "cloud"
+    # backend = u1: the name the server's config gives the connector of
+    # type snapmaker-u1 (core.connectors.<name>), and where the pairing
+    # is kept. The server's address is pcl_host / pcl_port / pcl_tls.
+    pcl_connector: str = "u1"
+    u1_state_path: str = str(
+        Path.home() / "printer_data" / "config" / ".konnect-u1.json")
     # The custom server to register with (backend = pcl only). Required
     # for PCL because the onboarding SPA posts the cloud's address;
     # these override whatever the UI sends.
@@ -163,11 +173,11 @@ class Config:
             return
         section = parser["konnect"]
         backend = section.get("backend", self.backend).strip().lower()
-        if backend in ("cloud", "pcl"):
+        if backend in ("cloud", "pcl", "u1"):
             self.backend = backend
         else:
             log.error(
-                "Invalid backend=%r in %s. Valid: cloud, pcl. "
+                "Invalid backend=%r in %s. Valid: cloud, pcl, u1. "
                 "Falling back to %s.", backend, path, self.backend,
             )
         self.pcl_host = section.get("pcl_host", self.pcl_host).strip()
@@ -177,9 +187,13 @@ class Config:
             "remote_gcode", self.remote_gcode,
         )
         self.ws_spy = section.getboolean("ws_spy", self.ws_spy)
-        if self.backend == "pcl" and not self.pcl_host:
+        self.pcl_connector = section.get(
+            "pcl_connector", self.pcl_connector).strip() or "u1"
+        self.u1_state_path = _expand(
+            section.get("u1_state_path", self.u1_state_path))
+        if self.backend in ("pcl", "u1") and not self.pcl_host:
             log.warning(
-                "backend = pcl but pcl_host is not set — registration "
+                "backend = pcl/u1 but pcl_host is not set — registration "
                 "will fail until pcl_host (and pcl_port / pcl_tls) are "
                 "added to %s.", path,
             )

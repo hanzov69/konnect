@@ -111,6 +111,21 @@ def main() -> int:
         __version__, sdk_version, os.getpid(), log_path or "stdout only",
     )
 
+    if cfg.backend == "u1":
+        # A Snapmaker U1 as itself: no SDK printer, no printer type, no
+        # telemetry of our own. The server's U1 driver reads Moonraker
+        # through the tunnel; konnect pairs and relays.
+        from .tunnel import run as run_tunnel
+        scheme = "https" if cfg.pcl_tls else "http"
+        # No pcl_host is fine: the page asks for the server.
+        pinned = (f"{scheme}://{cfg.pcl_host}:{cfg.pcl_port}"
+                  if cfg.pcl_host else "")
+        return run_tunnel(
+            pinned, cfg.pcl_connector,
+            cfg.moonraker_host, cfg.moonraker_port, cfg.u1_state_path,
+            cfg.web_host, cfg.web_port,
+        )
+
     # Shorter SDK HTTP timeout — registration polling feels laggy with default.
     const.CONNECTION_TIMEOUT = 5
 
