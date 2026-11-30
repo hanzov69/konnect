@@ -178,7 +178,7 @@ curl -fsSL https://raw.githubusercontent.com/hanzov69/konnect/main/scripts/boots
 ```
 
 Env overrides (pin a release, use a fork, relocate the checkout):
-`KONNECT_REF=u1-0.3.2`, `KONNECT_REPO=…`, `KONNECT_DIR=…`.
+`KONNECT_REF=u1-0.4.0`, `KONNECT_REPO=…`, `KONNECT_DIR=…`.
 
 ### Manual install (tarball)
 
