@@ -62,7 +62,12 @@ STATIC_DIR = Path(__file__).parent / "static"
 #
 # Any other SDK PrinterType enum member is still settable via
 # `printer_type` in konnect.cfg — we just don't advertise them.
-SUPPORTED_PRINTER_TYPES: tuple[str, ...] = ("HT90", "MK4S", "COREONE")
+#
+# XL is the toolchanger profile: the pick for a multi-head machine such
+# as the Snapmaker U1, whose four heads then each get their place in
+# the dashboard. It is a Buddy type like MK4S, with the same upload
+# limitation on the cloud.
+SUPPORTED_PRINTER_TYPES: tuple[str, ...] = ("XL", "HT90", "MK4S", "COREONE")
 
 # The default selection in the onboarding wizard. HT90 is the
 # recommended pick for the cloud; against a custom (self-hosted) server
@@ -71,8 +76,11 @@ SUPPORTED_PRINTER_TYPES: tuple[str, ...] = ("HT90", "MK4S", "COREONE")
 # Buddy device models; HT90 may not be among them).
 DEFAULT_PRINTER_TYPE: str = "HT90"
 DEFAULT_PRINTER_TYPE_PCL: str = "MK4S"
-# What the wizard pre-selects on Snapmaker firmware.
+# What the wizard pre-selects on Snapmaker firmware: the native profile
+# on a self-hosted server, and on the cloud, which knows only Prusa's
+# own models, the toolchanger one.
 DEFAULT_PRINTER_TYPE_SNAPMAKER: str = "U1"
+DEFAULT_PRINTER_TYPE_SNAPMAKER_CLOUD: str = "XL"
 
 PRINTER_TYPE_HINTS_PCL: dict[str, dict[str, str]] = {
     "U1": {
@@ -137,8 +145,29 @@ PRINTER_TYPE_HINTS_PCL: dict[str, dict[str, str]] = {
 # Hints shown in the onboarding UI for each type we expose.
 # `warnings` surfaces as a red-banner message next to the card.
 PRINTER_TYPE_HINTS: dict[str, dict[str, str]] = {
+    "XL": {
+        "label": "Prusa XL (toolchanger)",
+        "description": (
+            "Registers as a Prusa XL. konnect reports every Klipper "
+            "extruder (extruder, extruder1, …) as one of the XL's "
+            "heads, each with its own temperature and loaded material. "
+            "File listing, telemetry, Set Ready and print start all "
+            "work. Connect draws the XL's five heads, so a four-head "
+            "machine shows a blank fifth."
+        ),
+        "recommended_for": (
+            "Multi-head machines: the Snapmaker U1 and other toolchangers"
+        ),
+        "warning": (
+            "⚠ Uploading files from Connect's UI does NOT work for the XL "
+            "(same WebSocket limitation as MK4S). Send files from your "
+            "slicer or Mainsail/Fluidd instead; they then appear in "
+            "Connect's file list. Pick HT90 if Connect-side uploads "
+            "matter more than seeing each head."
+        ),
+    },
     "HT90": {
-        "label": "Prusa Pro HT90 (recommended)",
+        "label": "Prusa Pro HT90 (recommended for one head)",
         "description": (
             "Industrial dashboard with chamber temperature controls. "
             "The ONLY type where everything works end-to-end with "
@@ -147,7 +176,7 @@ PRINTER_TYPE_HINTS: dict[str, dict[str, str]] = {
             "controls. Picks up any Klipper printer — chamber widgets "
             "stay idle if you don't have a [heater_chamber]."
         ),
-        "recommended_for": "Default pick — works for any Klipper printer",
+        "recommended_for": "Default pick for a single-head Klipper printer",
         "warning": "",
     },
     "MK4S": {
@@ -505,7 +534,8 @@ def _register_api_routes(app: Flask, printer: KonnectPrinter) -> None:
         """Return the curated types the UI offers.
 
         `current` is whatever `printer_type` is in konnect.cfg.
-        `default` is the wizard's recommended pre-selection (HT90).
+        `default` is the wizard's recommended pre-selection: HT90, or
+        on Snapmaker firmware XL (cloud) / U1 (self-hosted server).
         Power users can still set any other PrinterType enum member
         via `printer_type = ...` in konnect.cfg — we just don't
         surface legacy / unusual models in the default wizard.
@@ -527,11 +557,15 @@ def _register_api_routes(app: Flask, printer: KonnectPrinter) -> None:
                 "recommended_for": hint["recommended_for"],
                 "warning": hint.get("warning", ""),
             })
+        snapmaker = getattr(
+            getattr(printer, "actions", None), "snapmaker", False)
         default = DEFAULT_PRINTER_TYPE
         if is_pcl:
             default = DEFAULT_PRINTER_TYPE_PCL
-            if getattr(getattr(printer, "actions", None), "snapmaker", False):
+            if snapmaker:
                 default = DEFAULT_PRINTER_TYPE_SNAPMAKER
+        elif snapmaker:
+            default = DEFAULT_PRINTER_TYPE_SNAPMAKER_CLOUD
         return jsonify({
             "current": printer.type.name if printer.type else None,
             "default": default,

@@ -14,6 +14,12 @@
 #       controls. Uses the legacy file protocol the SDK supports
 #       end-to-end. Connect shows "Prusa Pro HT90" dashboard.
 #
+#   XL     — the toolchanger profile, for a multi-head machine such
+#       as the Snapmaker U1 (the onboarding page pre-selects it
+#       there). Every Klipper extruder shows as one of the XL's
+#       heads with its own temperature and material. Same upload
+#       limitation as MK4S below.
+#
 #   MK4S   — modern MK4S dashboard. File listing, Set Ready, and
 #       telemetry work. ⚠ Uploading files from Connect's UI does
 #       NOT work (Buddy WebSocket protocol, not implemented here);
@@ -23,7 +29,7 @@
 #   COREONE — Core One dashboard, same capabilities as MK4S plus
 #       chamber temperature controls. Same upload limitation.
 #
-# Other SDK PrinterType members (I3MK3S, MK4, XL, MINI, SL1, etc.)
+# Other SDK PrinterType members (I3MK3S, MK4, MINI, SL1, etc.)
 # can be set here but aren't surfaced in the onboarding UI.
 #
 # ⚠ Changing printer_type after registering makes Connect see a

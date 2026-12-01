@@ -619,7 +619,8 @@ class KonnectPrinter(SDKPrinter):
         raise RuntimeError(
             "START_ENCRYPTED_DOWNLOAD requires the Buddy WebSocket "
             "protocol (/p/ws) which konnect's long-polling SDK does "
-            "not implement. Use printer_type = HT90 for uploads."
+            "not implement. Send the file from your slicer or "
+            "Mainsail/Fluidd, or use printer_type = HT90 for uploads."
         )
 
     @staticmethod

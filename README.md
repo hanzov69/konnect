@@ -37,12 +37,13 @@ Trilab HT90 integration.
 ## Printer type
 
 Prusa Connect has no "generic" type, so konnect advertises as one of
-Prusa's own. The onboarding UI exposes three options, with different
+Prusa's own. The onboarding UI exposes four options, with different
 trade-offs:
 
 | Type | Telemetry | Set Ready | File list | Upload from Connect | Chamber controls |
 |---|---|---|---|---|---|
-| **`HT90`** (recommended) | ✓ | ✓ | ✓ legacy protocol | ✓ legacy `START_CONNECT_DOWNLOAD` | ✓ |
+| **`HT90`** (recommended for one head) | ✓ | ✓ | ✓ legacy protocol | ✓ legacy `START_CONNECT_DOWNLOAD` | ✓ |
+| `XL` (toolchangers; pre-selected on a Snapmaker U1) | ✓ every head | ✓ | ✓ Buddy-style | ✗ requires Buddy WebSocket | — |
 | `MK4S` | ✓ | ✓ | ✓ Buddy-style | ✗ requires Buddy WebSocket | — |
 | `COREONE` | ✓ | ✓ | ✓ Buddy-style | ✗ requires Buddy WebSocket | ✓ |
 
