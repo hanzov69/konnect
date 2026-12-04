@@ -320,6 +320,9 @@ class U1Tunnel:
         ]
         with self._lock:
             self.connected = True
+            # Whatever went wrong on an earlier attempt is over: the page
+            # must not show it beside "Connected".
+            self.last_error = ""
         log.info("Tunnel open: %s <-> %s", self.tunnel_url, self.moonraker_ws)
         try:
             for pump in pumps:

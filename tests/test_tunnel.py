@@ -170,3 +170,37 @@ def test_the_page_reads_a_settings_file_and_sets_the_server(tmp_path):
                                         "port": 8080, "tls": False})
     assert set_.status_code == 200 and t.server == SERVER
     assert client.get("/").status_code == 200
+
+
+def test_an_open_tunnel_clears_the_error_of_an_earlier_attempt(tmp_path):
+    """A refused first attempt must not stay on the page beside Connected."""
+    import threading
+
+    class Socket:
+        def settimeout(self, _):
+            pass
+
+        def recv_data(self):
+            closed.wait(5)
+            return tunnel.websocket.ABNF.OPCODE_CLOSE, b""
+
+        def close(self):
+            closed.set()
+
+    closed = threading.Event()
+    t = make(tmp_path)
+    t.state = State(server=t.base, token="t" * 64)
+    t._note("[Errno 111] Connection refused")
+    with mock.patch.object(tunnel.websocket, "create_connection",
+                           side_effect=lambda *a, **k: Socket()):
+        relay = threading.Thread(target=t._relay, daemon=True)
+        relay.start()
+        for _ in range(200):
+            if t.status()["phase"] == "connected":
+                break
+            closed.wait(0.01)
+        status = t.status()
+        closed.set()
+        relay.join(5)
+    assert status["phase"] == "connected" and status["error"] == ""
+    assert not relay.is_alive() and t.status()["phase"] == "paired"
